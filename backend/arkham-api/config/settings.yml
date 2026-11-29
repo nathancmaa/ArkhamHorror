@@ -10,6 +10,12 @@ redis-conn: "_env:REDIS_CONN:"
 mailtrap-api-token: "_env:MAILTRAP_API_TOKEN:empty"
 bugsnag-api-token: "_env:BUGSNAG_API_TOKEN:empty"
 asset-host: "_env:ASSET_HOST:"
+# The community Discord invite, shown as a panel on the home page. A
+# deployment's own link, so it lives here rather than in the frontend source;
+# unset -- the default, and so the case in development and in the offline
+# package -- and the panel is simply not rendered. In production it is
+# terraform's `app_discord_invite_url`.
+discord-invite-url: "_env:DISCORD_INVITE_URL:"
 # Shared secret for the maintenance switch (POST /api/v1/maintenance). Unset --
 # the default, and so the case in development -- means the endpoint 404s, so the
 # switch simply does not exist unless a deployment configures it. In production
@@ -22,6 +28,11 @@ maintenance-token: "_env:MAINTENANCE_TOKEN:"
 # unset keeps the fallback (S3, or the frontend's public directory in a
 # development build) instead of reading as "".
 custom-card-art-dir: "_env:CUSTOM_CARD_ART_DIR:null"
+
+# Where images attached to a tracker report are written. Same shape, same
+# reason: unset keeps S3, or the frontend's public directory in a development
+# build.
+report-image-dir: "_env:REPORT_IMAGE_DIR:null"
 
 # permessage-deflate on the game/event websockets. Kill switch, so a suspected
 # compression regression can be bisected in production with a restart.
@@ -53,3 +64,25 @@ archive-after-months: "_env:ARCHIVE_AFTER_MONTHS:6"
 # the pause between batches. 10 games every 20s is ~1,800 an hour.
 archive-batch-size: "_env:ARCHIVE_BATCH_SIZE:10"
 archive-batch-pause-seconds: "_env:ARCHIVE_BATCH_PAUSE_SECONDS:20"
+
+# Closes the site to new accounts (POST /api/v1/register refuses, and the
+# sign-up form says so instead of offering a form that cannot succeed). Off by
+# default. A game in progress is untouched -- this is not maintenance mode --
+# but note the dormancy cutoff below, which only applies while this is on. Read
+# at container start, so flipping it needs a restart; in production it is
+# terraform's `app_invite_only`.
+invite-only: "_env:INVITE_ONLY:false"
+
+# While invite-only is on, how long an account may go unseen before it is
+# refused at the door: logging in, and resuming a session on a stored token,
+# both count as being seen and both require `users.last_seen_at` to be within
+# this many months. Floored at 1. Read only while invite-only is on, so off it
+# costs nothing.
+invite-only-dormant-after-months: "_env:INVITE_ONLY_DORMANT_AFTER_MONTHS:6"
+
+# When that cutoff starts turning people away. `last_seen_at` is seeded from
+# whatever each account last touched, which is an estimate, so this is set a
+# week out from the migration that added it: until then a session is only
+# recorded, and ordinary traffic replaces the estimate with a fact. Unset
+# enforces immediately.
+invite-only-dormant-from: "_env:INVITE_ONLY_DORMANT_FROM:2026-12-03T00:00:00Z"

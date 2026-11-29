@@ -9,8 +9,8 @@ import api from '@/api'
 import { useUserStore } from '@/stores/user'
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { library } from "@fortawesome/fontawesome-svg-core";
-import { faExpeditedssl } from "@fortawesome/free-brands-svg-icons";
-import { faCode, faFilter, faGear, faLayerGroup, faBan, faCircleExclamation, faGhost, faLocationDot, faSearch, faList, faImage, faAngleDown, faUndo, faTrash, faEye, faCopy, faExternalLink, faRefresh, faBook, faChevronLeft, faChevronRight, faBars, faTimes, faShieldHeart, faWrench, faPaperclip, faArrowLeft, faArrowUp, faStore, faTriangleExclamation, faShuffle, faTrophy, faDownload, faUpload, faCheckDouble, faFlask, faBug, faPen, faThumbsUp, faHourglassHalf, faCircleXmark, faCircleCheck, faClipboardCheck, faChartSimple, faRectangleList, faCircleQuestion, faBullhorn, faBoxArchive, faUserGear, faPlus, faLink, faLinkSlash, faUsers, faLock, faUnlock } from '@fortawesome/free-solid-svg-icons'
+import { faDiscord, faExpeditedssl } from "@fortawesome/free-brands-svg-icons";
+import { faCode, faFilter, faGear, faLayerGroup, faBan, faCircleExclamation, faGhost, faLocationDot, faSearch, faList, faImage, faAngleDown, faUndo, faTrash, faEye, faCopy, faExternalLink, faRefresh, faBook, faChevronLeft, faChevronRight, faBars, faTimes, faShieldHeart, faWrench, faPaperclip, faArrowLeft, faArrowUp, faStore, faTriangleExclamation, faShuffle, faTrophy, faDownload, faUpload, faCheckDouble, faFlask, faBug, faPen, faThumbsUp, faHourglassHalf, faCircleXmark, faCircleCheck, faClipboardCheck, faChartSimple, faRectangleList, faCircleQuestion, faBullhorn, faBoxArchive, faUserGear, faPlus, faLink, faLinkSlash, faUsers, faLock, faUnlock, faLightbulb, faPenToSquare, faMagnifyingGlass, faComment, faDiceD20, faTableColumns, faArrowRightArrowLeft, faEllipsis } from '@fortawesome/free-solid-svg-icons'
 import * as VueI18n from 'vue-i18n'
 import { loadLocaleMessages, normalizeLocale } from '@/locales/messages'
 import { setI18n } from '@/locales/i18n'
@@ -19,7 +19,7 @@ import mitt from 'mitt';
 import { installChunkRecovery, reloadIfStaleChunk } from '@/chunkRecovery'
 import { hideAppLoading } from '@/appLoading'
 
-library.add(faCode, faFilter, faBan, faLocationDot, faCircleExclamation, faGhost, faSearch, faList, faImage, faAngleDown, faExpeditedssl, faUndo, faTrash, faEye, faCopy, faExternalLink, faRefresh, faBook, faChevronLeft, faChevronRight, faBars, faTimes, faShieldHeart, faWrench, faPaperclip, faArrowLeft, faArrowUp, faStore, faTriangleExclamation, faShuffle, faTrophy, faGear, faLayerGroup, faDownload, faUpload, faCheckDouble, faFlask, faBug, faPen, faThumbsUp, faHourglassHalf, faCircleXmark, faCircleCheck, faClipboardCheck, faChartSimple, faRectangleList, faCircleQuestion, faBullhorn, faBoxArchive, faUserGear, faPlus, faLink, faLinkSlash, faUsers, faLock, faUnlock)
+library.add(faCode, faFilter, faBan, faLocationDot, faCircleExclamation, faGhost, faSearch, faList, faImage, faAngleDown, faExpeditedssl, faDiscord, faUndo, faTrash, faEye, faCopy, faExternalLink, faRefresh, faBook, faChevronLeft, faChevronRight, faBars, faTimes, faShieldHeart, faWrench, faPaperclip, faArrowLeft, faArrowUp, faStore, faTriangleExclamation, faShuffle, faTrophy, faGear, faLayerGroup, faDownload, faUpload, faCheckDouble, faFlask, faBug, faPen, faThumbsUp, faHourglassHalf, faCircleXmark, faCircleCheck, faClipboardCheck, faChartSimple, faRectangleList, faCircleQuestion, faBullhorn, faBoxArchive, faUserGear, faPlus, faLink, faLinkSlash, faUsers, faLock, faUnlock, faLightbulb, faPenToSquare, faMagnifyingGlass, faComment, faDiceD20, faTableColumns, faArrowRightArrowLeft, faEllipsis)
 
 installChunkRecovery()
 
@@ -91,6 +91,9 @@ async function bootstrap() {
         'cards-under-popover': {
           $extend: 'dropdown',
         },
+        'modifier-popover': {
+          $extend: 'dropdown',
+        },
       },
     }).
     use(vfm).
@@ -111,7 +114,19 @@ async function bootstrap() {
     // before it is registered; localSignIn handles that one itself.
     const url = String(error.config?.url ?? '')
     const isSignInCall = url === 'authenticate' || url === 'register'
-    if (error.response?.status === 401 && !onAuthPage && !isSignInCall) {
+    const status = error.response?.status
+    /* A 403 from `whoami` is the other way a session can be refused: the token
+     * is good and the account is not. 403 alone cannot be treated this way --
+     * it is also every feature and admin gate -- so it is pinned to the one
+     * call whose only job is to ask whether this session may continue. It only
+     * happens with INVITE_ONLY on, which the fork's NAS stack leaves off. */
+    const dormant = status === 403 && url.endsWith('whoami')
+    if (dormant && !onAuthPage) {
+      const store = useUserStore()
+      store.logout()
+      store.accountDormant = true
+      void router.push({ path: '/sign-in', query: { nextUrl: path } })
+    } else if (status === 401 && !onAuthPage && !isSignInCall) {
       const store = useUserStore()
       store.logout()
       // Fork: no sign-in form. Sign back in to the shared account and reload

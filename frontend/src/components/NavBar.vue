@@ -13,6 +13,8 @@ const route = useRoute()
 const store = useUserStore()
 const currentUser = computed<User | null>(() => store.currentUser)
 const { customCardsEnabled } = storeToRefs(useSettings())
+// Fork: no sign-in/register links and no Reports link or its unread-badge
+// polling; everyone shares one account and bugs go to this fork's GitHub issues.
 
 /* The pages that are halves of one section get a bar of their own under the main
  * one, rather than each claiming a top-level entry. Rendered here so it sits with
@@ -68,6 +70,7 @@ const submenu = computed(() =>
         class="nav-link"
         :class="{ 'router-link-active': inCustomCards }"
       >{{$t('nav.cardBuilder')}}</router-link>
+      <!-- Fork: no Reports link; bugs go to this fork's GitHub issues (arkham/bugReport.ts) -->
       <router-link v-if="currentUser" to="/about" class="nav-link">{{$t('nav.about')}}</router-link>
       <router-link v-if="currentUser && currentUser.admin" to="/admin" class="nav-link">{{$t('nav.admin')}}</router-link>
     </nav>
@@ -348,5 +351,20 @@ const submenu = computed(() =>
     &:last-child { border-bottom: none; }
     &:hover { background: rgba(255,255,255,0.04); color: var(--spooky-green); }
   }
+}
+.news {
+  background: var(--survivor);
+  border-radius: 999px;
+  color: var(--text);
+  display: inline-block;
+  font-size: 0.7em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1;
+  margin-left: 4px;
+  min-width: 1.5em;
+  padding: 3px 5px;
+  text-align: center;
+  vertical-align: middle;
 }
 </style>
